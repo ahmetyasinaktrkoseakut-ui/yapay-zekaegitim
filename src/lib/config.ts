@@ -29,7 +29,7 @@ const DEFAULT_VIDEOS: VideoItem[] = [
     title: "1. Eğitim: Yapay Zekaya Giriş",
     duration: "1 sa 35 dk",
     type: "drive",
-    source: "",
+    source: "1QxxPmbm9Gu1YDQPlQ_7T2_wTxbMfQaiE",
     description: "Birebir yapay zeka eğitimi birinci ders kaydı.",
   },
 ];
