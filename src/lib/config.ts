@@ -12,6 +12,8 @@ export interface VideoItem {
   type: "drive" | "hls" | "mp4";
   source: string;
   description?: string;
+  infographic?: string;
+  infographicTitle?: string;
 }
 
 const DEFAULT_STUDENTS: Student[] = [
@@ -31,6 +33,8 @@ const DEFAULT_VIDEOS: VideoItem[] = [
     type: "drive",
     source: "1QxxPmbm9Gu1YDQPlQ_7T2_wTxbMfQaiE",
     description: "Birebir yapay zeka eğitimi birinci ders kaydı.",
+    infographic: "/images/ders-1-gorsel-egitim.jpg",
+    infographicTitle: "Görsel Eğitim: Yapay Zekâ ile Yazılım Geliştirme Araçları",
   },
 ];
 
