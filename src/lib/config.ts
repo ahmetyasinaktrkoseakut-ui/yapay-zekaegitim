@@ -1,0 +1,66 @@
+export interface Student {
+  username: string;
+  password: string;
+  fullName: string;
+  videos: string[];
+}
+
+export interface VideoItem {
+  id: string;
+  title: string;
+  duration: string;
+  type: "drive" | "hls" | "mp4";
+  source: string;
+  description?: string;
+}
+
+const DEFAULT_STUDENTS: Student[] = [
+  {
+    username: "ogrenci1",
+    password: "sifre123",
+    fullName: "Öğrenci 1",
+    videos: ["1"],
+  },
+];
+
+const DEFAULT_VIDEOS: VideoItem[] = [
+  {
+    id: "1",
+    title: "1. Eğitim: Yapay Zekaya Giriş",
+    duration: "1 sa 35 dk",
+    type: "drive",
+    source: "",
+    description: "Birebir yapay zeka eğitimi birinci ders kaydı.",
+  },
+];
+
+function safeParseJson<T>(raw: string | undefined, fallback: T): T {
+  if (!raw || !raw.trim()) return fallback;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export function getStudents(): Student[] {
+  return safeParseJson<Student[]>(process.env.STUDENTS_JSON, DEFAULT_STUDENTS);
+}
+
+export function getVideos(): VideoItem[] {
+  return safeParseJson<VideoItem[]>(process.env.VIDEOS_JSON, DEFAULT_VIDEOS);
+}
+
+export function getAdminCredentials() {
+  return {
+    username: process.env.ADMIN_USER || "admin",
+    password: process.env.ADMIN_PASS || "admin123",
+  };
+}
+
+export function getAuthSecret(): string {
+  return (
+    process.env.AUTH_SECRET ||
+    "dev-only-secret-change-this-in-vercel-env-variables"
+  );
+}
