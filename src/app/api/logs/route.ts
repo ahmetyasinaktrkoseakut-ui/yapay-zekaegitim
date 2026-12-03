@@ -8,5 +8,5 @@ export async function GET() {
     return NextResponse.json({ error: "Yetkisiz erişim" }, { status: 403 });
   }
 
-  return NextResponse.json({ logs: getAccessLogs() });
+  return NextResponse.json({ logs: await getAccessLogs() });
 }

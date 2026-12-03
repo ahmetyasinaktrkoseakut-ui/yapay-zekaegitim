@@ -15,12 +15,43 @@ export interface AccessLog {
   suspiciousReason?: string;
 }
 
+const REDIS_KEY = "portal:access_logs";
+const MAX_LOGS = 500;
+
 const globalForLogs = globalThis as unknown as {
   __portalAccessLogs?: AccessLog[];
 };
 
 if (!globalForLogs.__portalAccessLogs) {
   globalForLogs.__portalAccessLogs = [];
+}
+
+function getRedisConfig(): { url: string; token: string } | null {
+  const url =
+    process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+  const token =
+    process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+  if (!url || !token) return null;
+  return { url: url.replace(/\/$/, ""), token };
+}
+
+async function redisCommand(args: (string | number)[]): Promise<unknown> {
+  const cfg = getRedisConfig();
+  if (!cfg) return null;
+
+  const res = await fetch(cfg.url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${cfg.token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(args),
+    cache: "no-store",
+  });
+
+  if (!res.ok) return null;
+  const data = (await res.json()) as { result?: unknown };
+  return data.result ?? null;
 }
 
 export function parseUserAgent(ua: string): {
@@ -62,10 +93,33 @@ export function getClientIp(headers: Headers): string {
   return headers.get("x-real-ip") || "127.0.0.1";
 }
 
+export async function getAccessLogs(): Promise<AccessLog[]> {
+  const cfg = getRedisConfig();
+  if (cfg) {
+    try {
+      const rawList = await redisCommand(["LRANGE", REDIS_KEY, 0, MAX_LOGS - 1]);
+      if (Array.isArray(rawList)) {
+        return rawList
+          .map((item) => {
+            try {
+              return JSON.parse(String(item)) as AccessLog;
+            } catch {
+              return null;
+            }
+          })
+          .filter((item): item is AccessLog => item !== null);
+      }
+    } catch {
+      // Redis erişilemezse bellek yedeğine düş
+    }
+  }
+  return globalForLogs.__portalAccessLogs || [];
+}
+
 export async function recordAccessLog(
   entry: Omit<AccessLog, "id" | "timestamp" | "suspicious" | "suspiciousReason">
 ): Promise<AccessLog> {
-  const logs = globalForLogs.__portalAccessLogs!;
+  const logs = await getAccessLogs();
 
   // Aynı kullanıcı için farklı IP veya farklı cihaz/tarayıcı kontrolü
   const previousUserLogs = logs.filter((l) => l.username === entry.username);
@@ -95,9 +149,21 @@ export async function recordAccessLog(
     suspiciousReason: reasons.length > 0 ? reasons.join(" + ") : undefined,
   };
 
-  logs.unshift(fullLog);
-  if (logs.length > 500) {
-    logs.length = 500;
+  // Kalıcı Redis kaydı
+  const cfg = getRedisConfig();
+  if (cfg) {
+    try {
+      await redisCommand(["LPUSH", REDIS_KEY, JSON.stringify(fullLog)]);
+      await redisCommand(["LTRIM", REDIS_KEY, 0, MAX_LOGS - 1]);
+    } catch {
+      // Redis hatası durumunda bellek içi yedek çalışmaya devam eder
+    }
+  }
+
+  const memLogs = globalForLogs.__portalAccessLogs!;
+  memLogs.unshift(fullLog);
+  if (memLogs.length > MAX_LOGS) {
+    memLogs.length = MAX_LOGS;
   }
 
   // Vercel Function Logs için yapılandırılmış çıktı
@@ -123,8 +189,4 @@ export async function recordAccessLog(
   }
 
   return fullLog;
-}
-
-export function getAccessLogs(): AccessLog[] {
-  return globalForLogs.__portalAccessLogs || [];
 }

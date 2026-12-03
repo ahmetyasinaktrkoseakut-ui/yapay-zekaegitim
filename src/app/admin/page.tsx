@@ -12,9 +12,11 @@ export default async function AdminPage() {
     redirect("/");
   }
 
+  const logs = await getAccessLogs();
+
   return (
     <div className="flex min-h-screen flex-col">
-      <AdminClient initialLogs={getAccessLogs()} />
+      <AdminClient initialLogs={logs} />
       <LegalFooter />
     </div>
   );
