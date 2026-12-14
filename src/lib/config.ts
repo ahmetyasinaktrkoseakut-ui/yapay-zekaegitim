@@ -21,7 +21,7 @@ const DEFAULT_STUDENTS: Student[] = [
     username: "ogrenci1",
     password: "sifre123",
     fullName: "Öğrenci 1",
-    videos: ["1"],
+    videos: ["1", "2"],
   },
 ];
 
@@ -35,6 +35,14 @@ const DEFAULT_VIDEOS: VideoItem[] = [
     description: "Birebir yapay zeka eğitimi birinci ders kaydı.",
     infographic: "/images/ders-1-gorsel-egitim.jpg",
     infographicTitle: "Görsel Eğitim: Yapay Zekâ ile Yazılım Geliştirme Araçları",
+  },
+  {
+    id: "2",
+    title: "2. Eğitim: Uygulama Yapmaya Giriş",
+    duration: "",
+    type: "drive",
+    source: "1PYoUzUXnuEZPy8_1BSACwK_3HatcsVEo",
+    description: "Birebir yapay zeka eğitimi ikinci ders kaydı.",
   },
 ];
 
